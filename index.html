@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>手工水饺团购 - 新鲜现包</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif; background: #f7f7f7; padding: 15px; color: #333; }
+        .container { max-width: 600px; margin: 0 auto; }
+        
+        /* 顶部标题 */
+        .header { background: linear-gradient(135deg, #d32f2f, #ff5722); color: white; padding: 25px 20px; border-radius: 15px; margin-bottom: 15px; text-align: center; box-shadow: 0 4px 15px rgba(211,47,47,0.25); }
+        .header h1 { font-size: 24px; margin-bottom: 5px; }
+        .header p { opacity: 0.9; font-size: 14px; }
+        .group-name { background: rgba(255,255,255,0.2); display: inline-block; padding: 5px 12px; border-radius: 20px; margin-top: 10px; font-size: 13px; }
+
+        /* 卡片通用 */
+        .card { background: white; border-radius: 12px; padding: 18px; margin-bottom: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+        .card-title { font-size: 18px; font-weight: bold; margin-bottom: 15px; display: flex; align-items: center; justify-content: space-between; }
+        .card-title .tip { font-size: 12px; color: #d32f2f; font-weight: normal; background: #ffebee; padding: 3px 8px; border-radius: 4px; }
+
+        /* 商品列表 */
+        .product-item { display: flex; justify-content: space-between; align-items: center; padding: 12px 0; border-bottom: 1px solid #f0f0f0; }
+        .product-item:last-child { border-bottom: none; }
+        .product-info { flex: 1; }
+        .product-name { font-weight: 600; font-size: 15px; margin-bottom: 4px; }
+        .product-desc { color: #888; font-size: 12px; }
+        .product-price { color: #d32f2f; font-weight: bold; font-size: 16px; margin-top: 4px; }
+        .quantity-control { display: flex; align-items: center; gap: 10px; }
+        .qty-btn { width: 32px; height: 32px; border: 2px solid #d32f2f; background: white; color: #d32f2f; border-radius: 8px; font-size: 18px; cursor: pointer; }
+        .qty-btn:hover { background: #d32f2f; color: white; }
+        .qty-num { width: 40px; text-align: center; font-weight: bold; font-size: 16px; }
+
+        /* 配送方式 */
+        .delivery-tip { background: #fff3e0; color: #e65100; padding: 10px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 15px; line-height: 1.5; }
+        .delivery-option { display: flex; gap: 10px; margin-bottom: 12px; }
+        .delivery-option label { flex: 1; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; text-align: center; cursor: pointer; font-size: 14px; }
+        .delivery-option input { display: none; }
+        .delivery-option input:checked + span { color: #d32f2f; font-weight: bold; }
+        .delivery-option label:has(input:checked) { border-color: #d32f2f; background: #ffebee; }
+        .address-input { display: none; }
+        .address-input.show { display: block; }
+
+        /* 表单 */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 6px; font-weight: 600; font-size: 14px; }
+        .form-group input, .form-group textarea {
+            width: 100%; padding: 12px; border: 2px solid #e0e0e0; border-radius: 8px; font-size: 15px;
+        }
+        .form-group input:focus, .form-group textarea:focus { border-color: #d32f2f; outline: none; }
+        .form-group textarea { resize: vertical; min-height: 70px; }
+
+        /* 结算栏 */
+        .total-bar { background: white; position: sticky; bottom: 0; padding: 15px; border-radius: 12px; box-shadow: 0 -2px 10px rgba(0,0,0,0.08); display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+        .total-info .total-num { color: #d32f2f; font-size: 22px; font-weight: bold; }
+        .total-info .total-desc { font-size: 12px; color: #888; margin-top: 2px; }
+        .submit-btn { padding: 12px 30px; background: linear-gradient(135deg, #d32f2f, #ff5722); color: white; border: none; border-radius: 10px; font-size: 16px; font-weight: bold; cursor: pointer; }
+        .submit-btn:disabled { background: #ccc; cursor: not-allowed; }
+
+        /* 下单成功收款码页 */
+        .pay-page { display: none; text-align: center; padding: 25px; background: white; border-radius: 15px; margin-top: 20px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); }
+        .pay-page h3 { color: #333; margin-bottom: 10px; font-size: 22px; }
+        .pay-amount { color: #d32f2f; font-size: 28px; font-weight: bold; margin: 10px 0; }
+        .qrcode-img { max-width: 240px; border: 3px solid #d32f2f; border-radius: 10px; margin: 15px 0; }
+        .pay-tip { color: #666; font-size: 14px; line-height: 1.6; background: #fff3e0; padding: 12px; border-radius: 8px; margin: 15px 0; }
+        .order-detail { background: #f5f5f5; padding: 15px; border-radius: 8px; text-align: left; margin-top: 15px; font-size: 14px; line-height: 1.8; }
+        .order-detail strong { color: #d32f2f; }
+
+        /* 截团状态 */
+        .closed-page { text-align: center; padding: 40px 20px; background: white; border-radius: 12px; }
+        .closed-icon { font-size: 50px; margin-bottom: 15px; }
+        .closed-page h3 { color: #e65100; font-size: 20px; margin-bottom: 10px; }
+        .closed-page p { color: #666; margin-bottom: 20px; }
+
+        /* 历史团入口 */
+        .history-link { text-align: center; margin: 20px 0; }
+        .history-link a { color: #888; font-size: 13px; text-decoration: none; cursor: pointer; }
+        .history-modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 999; padding: 20px; overflow-y: auto; }
+        .history-box { background: white; border-radius: 12px; max-width: 500px; margin: 50px auto; padding: 20px; }
+        .history-item { padding: 15px 0; border-bottom: 1px solid #f0f0f0; }
+        .history-item:last-child { border-bottom: none; }
+        .history-name { font-weight: bold; margin-bottom: 5px; }
+        .history-time { color: #888; font-size: 12px; }
+        .close-btn { text-align: right; cursor: pointer; color: #888; margin-bottom: 10px; }
+
+        /* 订阅 */
+        .subscribe-box { background: #fff8e1; padding: 15px; border-radius: 8px; margin-top: 15px; }
+        .subscribe-box p { font-size: 13px; color: #f57c00; margin-bottom: 10px; }
+        .subscribe-input { display: flex; gap: 8px; }
+        .subscribe-input input { flex: 1; padding: 10px; border: 1px solid #ffcc80; border-radius: 6px; font-size: 14px; }
+        .subscribe-input button { padding: 0 15px; background: #f57c00; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 14px; }
+
+        .loading { display: inline-block; width: 18px; height: 18px; border: 2px solid #fff; border-top-color: transparent; border-radius: 50%; animation: spin 1s linear infinite; vertical-align: middle; margin-right: 5px; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🥟 手工水饺团购</h1>
+            <p>新鲜现包 · 无添加 · 市区满5盒免费送</p>
+            <div class="group-name" id="groupName">加载中...</div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div id="mainContent">
+            <!-- 商品区 -->
+            <div class="card">
+                <div class="card-title">
+                    <span>商品选择</span>
+                    <span class="tip">按盒售卖</span>
+                </div>
+                <div id="productList"></div>
+            </div>
+
+            <!-- 配送方式 -->
+            <div class="card">
+                <div class="card-title">配送方式</div>
+                <div class="delivery-tip" id="deliveryTip">市区范围内满5盒免费配送，不足5请到店自提</div>
+                <div class="delivery-option">
+                    <label>
+                        <input type="radio" name="delivery" value="自提" checked>
+                        <span>到店自提</span>
+                    </label>
+                    <label id="deliveryLabel">
+                        <input type="radio" name="delivery" value="配送">
+                        <span>配送到家</span>
+                    </label>
+                </div>
+                <div class="form-group address-input" id="addressInput">
+                    <label>详细地址 *</label>
+                    <input type="text" id="address" placeholder="请填写市区内详细地址">
+                </div>
+                <div class="form-group" id="pickupInfo">
+                    <label>自提时间</label>
+                    <input type="text" id="pickupTime" readonly style="background: #f5f5f5;">
+                </div>
+            </div>
+
+            <!-- 填写信息 -->
+            <div class="card">
+                <div class="card-title">取货信息</div>
+                <div class="form-group">
+                    <label>姓名 *</label>
+                    <input type="text" id="name" placeholder="请输入姓名">
+                </div>
+                <div class="form-group">
+                    <label>手机号 *</label>
+                    <input type="tel" id="phone" placeholder="用于联系核对" maxlength="11">
+                </div>
+                <div class="form-group">
+                    <label>备注</label>
+                    <textarea id="remark" placeholder="口味要求、配送时间要求等（选填）"></textarea>
+                </div>
+            </div>
+
+            <!-- 结算 -->
+            <div class="total-bar">
+                <div class="total-info">
+                    <div class="total-num" id="totalAmount">¥0.00</div>
+                    <div class="total-desc" id="totalDesc">共 0 盒</div>
+                </div>
+                <button class="submit-btn" id="submitBtn" onclick="submitOrder()">立即下单</button>
+            </div>
+
+            <div class="history-link">
+                <a onclick="showHistory()">📜 查看往期团购</a>
+            </div>
+        </div>
+
+        <!-- 截团状态页 -->
+        <div id="closedPage" style="display:none;">
+            <div class="closed-page">
+                <div class="closed-icon">⏸️</div>
+                <h3>本期团购已截团</h3>
+                <p id="closeTip">下期开团时间请关注通知</p>
+                <div class="subscribe-box">
+                    <p>📢 留下手机号，下期开团第一时间通知您</p>
+                    <div class="subscribe-input">
+                        <input type="tel" id="subPhone" placeholder="请输入手机号" maxlength="11">
+                        <button onclick="subscribe()">订阅提醒</button>
+                    </div>
+                </div>
+                <div class="history-link" style="margin-top:20px;">
+                    <a onclick="showHistory()">📜 查看往期团购</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- 下单成功收款码页 -->
+        <div class="pay-page" id="payPage">
+            <h3>✅ 下单成功！请扫码付款</h3>
+            <div class="pay-amount" id="payAmount">¥0.00</div>
+            <!-- 这里换成你的收款码图片 -->
+            <img src="pay.jpg" alt="微信收款码" class="qrcode-img">
+            <div class="pay-tip">
+                💰 请扫码支付，付款时请备注您的手机号<br>
+                付款后商家会尽快确认订单
+            </div>
+            <div class="order-detail" id="orderDetail"></div>
+            <button class="submit-btn" style="width:100%; margin-top:15px;" onclick="location.reload()">返回首页</button>
+        </div>
+
+        <!-- 历史团弹窗 -->
+        <div class="history-modal" id="historyModal">
+            <div class="history-box">
+                <div class="close-btn" onclick="closeHistory()">✕ 关闭</div>
+                <h3 style="margin-bottom:15px;">📜 往期团购</h3>
+                <div id="historyList"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== 替换成你的 Cloudflare Worker 地址 ==========
+        const API_URL = 'https://jiaozi-order.reinyourheart233.workers.dev';
+
+        let currentGroup = null;
+        let cart = {}; // 购物车 { productId: quantity }
+        let currentOrderId = '';
+
+        // 页面加载
+        window.onload = async function() {
+            await loadCurrentGroup();
+        };
+
+        // 加载当前团
+        async function loadCurrentGroup() {
+            try {
+                const res = await fetch(API_URL + '/api/group/current');
+                const data = await res.json();
+                
+                if (!data.group) {
+                    // 没有进行中的团，显示截团页
+                    document.getElementById('mainContent').style.display = 'none';
+                    document.getElementById('closedPage').style.display = 'block';
+                    loadHistory();
+                    return;
+                }
+
+                currentGroup = data.group;
+                document.getElementById('groupName').textContent = currentGroup.name;
+                document.getElementById('pickupTime').value = currentGroup.pickupTime;
+                document.getElementById('deliveryTip').textContent = currentGroup.deliveryTip;
+                
+                renderProducts();
+                updateTotal();
+            } catch (e) {
+                alert('加载失败，请刷新重试');
+            }
+        }
+
+        // 渲染商品列表
+        function renderProducts() {
+            const list = document.getElementById('productList');
+            list.innerHTML = currentGroup.products.map(p => `
+                <div class="product-item">
+                    <div class="product-info">
+                        <div class="product-name">${p.name}</div>
+                        <div class="product-desc">${p.desc || ''}</div>
+                        <div class="product-price">¥${p.price.toFixed(2)}/盒</div>
+                    </div>
+                    <div class="quantity-control">
+                        <button class="qty-btn" onclick="changeQty('${p.id}', -1)">-</button>
+                        <span class="qty-num" id="qty-${p.id}">0</span>
+                        <button class="qty-btn" onclick="changeQty('${p.id}', 1)">+</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 修改数量
+        function changeQty(productId, delta) {
+            if (!cart[productId]) cart[productId] = 0;
+            cart[productId] += delta;
+            if (cart[productId] < 0) cart[productId] = 0;
+            document.getElementById(`qty-${productId}`).textContent = cart[productId];
+            updateTotal();
+        }
+
+        // 计算总价和总盒数
+        function updateTotal() {
+            let totalQty = 0;
+            let totalAmount = 0;
+            currentGroup.products.forEach(p => {
+                const qty = cart[p.id] || 0;
+                totalQty += qty;
+                totalAmount += qty * p.price;
+            });
+
+            document.getElementById('totalAmount').textContent = '¥' + totalAmount.toFixed(2);
+            document.getElementById('totalDesc').textContent = `共 ${totalQty} 盒`;
+
+            // 配送开关
+            const deliveryRadio = document.querySelector('input[value="配送"]');
+            const deliveryLabel = document.getElementById('deliveryLabel');
+            if (totalQty >= 5) {
+                deliveryRadio.disabled = false;
+                deliveryLabel.style.opacity = '1';
+            } else {
+                deliveryRadio.disabled = true;
+                deliveryLabel.style.opacity = '0.5';
+                // 自动切回自提
+                if (deliveryRadio.checked) {
+                    document.querySelector('input[value="自提"]').checked = true;
+                    toggleAddress();
+                }
+            }
+        }
+
+        // 切换配送方式
+        document.querySelectorAll('input[name="delivery"]').forEach(radio => {
+            radio.addEventListener('change', toggleAddress);
+        });
+
+        function toggleAddress() {
+            const type = document.querySelector('input[name="delivery"]:checked').value;
+            const addressInput = document.getElementById('addressInput');
+            if (type === '配送') {
+                addressInput.classList.add('show');
+            } else {
+                addressInput.classList.remove('show');
+            }
+        }
+
+        // 提交订单
+        async function submitOrder() {
+            const name = document.getElementById('name').value.trim();
+            const phone = document.getElementById('phone').value.trim();
+            const remark = document.getElementById('remark').value.trim();
+            const deliveryType = document.querySelector('input[name="delivery"]:checked').value;
+            const address = document.getElementById('address').value.trim();
+
+            // 校验
+            if (!name || !phone) return alert('请填写姓名和手机号');
+            if (!/^1[3-9]\d{9}$/.test(phone)) return alert('请输入正确的手机号');
+            
+            const items = [];
+            currentGroup.products.forEach(p => {
+                const qty = cart[p.id] || 0;
+                if (qty > 0) items.push({ id: p.id, quantity: qty });
+            });
+            if (items.length === 0) return alert('请至少选择一件商品');
+
+            if (deliveryType === '配送' && !address) return alert('请填写配送地址');
+
+            const btn = document.getElementById('submitBtn');
+            btn.disabled = true;
+            btn.innerHTML = '<span class="loading"></span> 提交中...';
+
+            try {
+                const res = await fetch(API_URL + '/api/order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, phone, items, remark, deliveryType, address })
+                });
+                const data = await res.json();
+
+                if (data.success) {
+                    currentOrderId = data.orderId;
+                    // 显示收款码页面
+                    document.getElementById('mainContent').style.display = 'none';
+                    document.getElementById('payPage').style.display = 'block';
+                    
+                    document.getElementById('payAmount').textContent = '¥' + data.order.amount;
+                    document.getElementById('orderDetail').innerHTML = `
+                        <p><strong>订单号：</strong>${data.order.orderId}</p>
+                        <p><strong>姓名：</strong>${data.order.name}</p>
+                        <p><strong>手机号：</strong>${data.order.phone}</p>
+                        <p><strong>配送方式：</strong>${data.order.deliveryType}</p>
+                        ${data.order.address ? `<p><strong>地址：</strong>${data.order.address}</p>` : ''}
+                        <p><strong>商品：</strong></p>
+                        ${data.order.items.map(i => `<p style="padding-left:1em;">- ${i.name} × ${i.quantity}盒</p>`).join('')}
+                        <p><strong>总盒数：</strong>${data.order.quantityTotal}盒</p>
+                        <p><strong>应付金额：</strong>¥${data.order.amount}</p>
+                        <p><strong>下单时间：</strong>${data.order.createTime}</p>
+                    `;
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                } else {
+                    alert('下单失败：' + data.message);
+                    btn.disabled = false;
+                    btn.textContent = '立即下单';
+                }
+            } catch (e) {
+                alert('网络错误，请重试');
+                btn.disabled = false;
+                btn.textContent = '立即下单';
+            }
+        }
+
+        // 历史团
+        async function showHistory() {
+            await loadHistory();
+            document.getElementById('historyModal').style.display = 'block';
+        }
+
+        function closeHistory() {
+            document.getElementById('historyModal').style.display = 'none';
+        }
+
+        async function loadHistory() {
+            try {
+                const res = await fetch(API_URL + '/api/group/history');
+                const data = await res.json();
+                const list = document.getElementById('historyList');
+                if (data.groups.length === 0) {
+                    list.innerHTML = '<p style="text-align:center; color:#999; padding:20px;">暂无历史团购</p>';
+                    return;
+                }
+                list.innerHTML = data.groups.map(g => `
+                    <div class="history-item">
+                        <div class="history-name">${g.name}</div>
+                        <div class="history-time">截团时间：${g.endTime}</div>
+                        <div style="margin-top:8px; font-size:13px; color:#666;">
+                            ${g.products.map(p => `${p.name} ¥${p.price}`).join(' · ')}
+                        </div>
+                    </div>
+                `).join('');
+            } catch (e) {}
+        }
+
+        // 订阅
+        async function subscribe() {
+            const phone = document.getElementById('subPhone').value.trim();
+            if (!/^1[3-9]\d{9}$/.test(phone)) return alert('请输入正确的手机号');
+            
+            try {
+                const res = await fetch(API_URL + '/api/subscribe', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ phone })
+                });
+                const data = await res.json();
+                alert(data.message);
+                if (data.success) document.getElementById('subPhone').value = '';
+            } catch (e) {
+                alert('订阅失败，请重试');
+            }
+        }
+    </script>
+</body>
+</html>
