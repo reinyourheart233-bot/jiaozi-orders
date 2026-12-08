@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>水饺团购后台管理</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", PingFang SC, "Microsoft YaHei", sans-serif;
+            background: #f5f6f8;
+            color: #333;
+            padding: 20px;
+        }
+        .container { max-width: 900px; margin: 0 auto; }
+        .header {
+            background: linear-gradient(135deg, #d32f2f, #ff5722);
+            color: white;
+            padding: 20px 25px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+        .header h1 { font-size: 22px; font-weight: 600; }
+        .header p { opacity: 0.9; font-size: 14px; margin-top: 4px; }
+
+        /* 登录页 */
+        .login-box {
+            background: white;
+            border-radius: 12px;
+            padding: 40px 30px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+            text-align: center;
+            max-width: 400px;
+            margin: 60px auto;
+        }
+        .login-box h2 { margin-bottom: 25px; font-size: 20px; }
+        .login-box input {
+            width: 100%;
+            padding: 12px 15px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 15px;
+            margin-bottom: 20px;
+        }
+        .login-box input:focus { outline: none; border-color: #d32f2f; }
+        .btn {
+            background: linear-gradient(135deg, #d32f2f, #ff5722);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            transition: opacity 0.2s;
+        }
+        .btn:hover { opacity: 0.9; }
+        .btn-block { width: 100%; padding: 12px; font-size: 16px; }
+        .btn-outline {
+            background: white;
+            color: #d32f2f;
+            border: 1px solid #d32f2f;
+        }
+        .btn-small { padding: 6px 12px; font-size: 13px; }
+        .btn-danger { background: #f44336; }
+
+        /* 标签页 */
+        .tabs {
+            display: flex;
+            background: white;
+            border-radius: 12px;
+            padding: 6px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .tab-item {
+            flex: 1;
+            text-align: center;
+            padding: 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            transition: all 0.2s;
+        }
+        .tab-item.active {
+            background: linear-gradient(135deg, #d32f2f, #ff5722);
+            color: white;
+        }
+
+        /* 卡片 */
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 20px 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+        }
+        .card-title {
+            font-size: 17px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* 表单 */
+        .form-group { margin-bottom: 15px; }
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-size: 14px;
+            color: #555;
+        }
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        .form-group input:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #d32f2f;
+        }
+        .product-item {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            align-items: center;
+        }
+        .product-item input { flex: 1; }
+        .product-item .del-btn {
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+
+        /* 列表 */
+        .list-item {
+            padding: 15px 0;
+            border-bottom: 1px solid #f0f0f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+        }
+        .list-item:last-child { border-bottom: none; }
+        .item-info { flex: 1; }
+        .item-title { font-weight: 500; font-size: 15px; margin-bottom: 4px; }
+        .item-desc { font-size: 13px; color: #777; line-height: 1.6; }
+        .item-status {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            margin-left: 8px;
+        }
+        .status-active { background: #e8f5e9; color: #2e7d32; }
+        .status-closed { background: #ffebee; color: #c62828; }
+        .status-pending { background: #fff3e0; color: #e65100; }
+        .status-paid { background: #e3f2fd; color: #1565c0; }
+
+        .empty {
+            text-align: center;
+            padding: 40px 0;
+            color: #999;
+            font-size: 14px;
+        }
+
+        .logout {
+            color: white;
+            font-size: 13px;
+            cursor: pointer;
+            opacity: 0.8;
+            float: right;
+            margin-top: 5px;
+        }
+        .logout:hover { opacity: 1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 登录页 -->
+        <div id="loginPage" class="login-box">
+            <h2>后台管理登录</h2>
+            <input type="password" id="passwordInput" placeholder="请输入管理密码">
+            <button class="btn btn-block" onclick="login()">登录</button>
+        </div>
+
+        <!-- 管理后台 -->
+        <div id="adminPage" style="display: none;">
+            <div class="header">
+                <h1>水饺团购管理后台 <span class="logout" onclick="logout()">退出登录</span></h1>
+                <p>团期、订单、订阅用户统一管理</p>
+            </div>
+
+            <div class="tabs">
+                <div class="tab-item active" onclick="switchTab('group')">团期管理</div>
+                <div class="tab-item" onclick="switchTab('order')">订单管理</div>
+                <div class="tab-item" onclick="switchTab('subscribe')">订阅用户</div>
+            </div>
+
+            <!-- 团期管理 -->
+            <div id="groupTab">
+                <div class="card">
+                    <div class="card-title">
+                        <span>当前团期</span>
+                        <button class="btn btn-small" onclick="showCreateForm()">+ 开新团</button>
+                    </div>
+                    <div id="currentGroup"></div>
+                </div>
+
+                <div class="card" id="createForm" style="display: none;">
+                    <div class="card-title">创建新团期</div>
+                    <div class="form-group">
+                        <label>团名称</label>
+                        <input type="text" id="groupName" placeholder="例如：12月水饺团购第1期">
+                    </div>
+                    <div class="form-group">
+                        <label>自提时间</label>
+                        <input type="text" id="pickupTime" placeholder="例如：12月10日 15:00-18:00">
+                    </div>
+                    <div class="form-group">
+                        <label>配送说明</label>
+                        <input type="text" id="deliveryTip" value="市区满5盒免费配送，不足5盒运费5元">
+                    </div>
+                    <div class="form-group">
+                        <label>商品列表</label>
+                        <div id="productList">
+                            <div class="product-item">
+                                <input type="text" placeholder="商品名称" value="白菜猪肉水饺">
+                                <input type="number" placeholder="价格" value="15" style="width: 100px;">
+                            </div>
+                            <div class="product-item">
+                                <input type="text" placeholder="商品名称" value="韭菜鸡蛋水饺">
+                                <input type="number" placeholder="价格" value="12" style="width: 100px;">
+                            </div>
+                            <div class="product-item">
+                                <input type="text" placeholder="商品名称" value="鲜肉馄饨">
+                                <input type="number" placeholder="价格" value="18" style="width: 100px;">
+                            </div>
+                        </div>
+                        <button class="btn btn-outline btn-small" style="margin-top: 8px;" onclick="addProduct()">+ 添加商品</button>
+                    </div>
+                    <button class="btn" onclick="createGroup()">创建新团</button>
+                    <button class="btn btn-outline" style="margin-left: 10px;" onclick="hideCreateForm()">取消</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-title">历史团期</div>
+                    <div id="historyGroup"></div>
+                </div>
+            </div>
+
+            <!-- 订单管理 -->
+            <div id="orderTab" style="display: none;">
+                <div class="card">
+                    <div class="card-title">全部订单</div>
+                    <div id="orderList"></div>
+                </div>
+            </div>
+
+            <!-- 订阅用户 -->
+            <div id="subscribeTab" style="display: none;">
+                <div class="card">
+                    <div class="card-title">开团提醒订阅用户</div>
+                    <div id="subscribeList"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== 替换成你的 Cloudflare Worker 地址 ==========
+        const API_URL = 'https://jiaozi-order.reinyourheart233.workers.dev/';
+        // =====================================================
+
+        let adminPassword = '';
+
+        // 页面加载
+        window.onload = function() {
+            const savedPwd = localStorage.getItem('admin_pwd');
+            if (savedPwd) {
+                adminPassword = savedPwd;
+                checkLogin();
+            }
+        };
+
+        // 登录
+        function login() {
+            const pwd = document.getElementById('passwordInput').value.trim();
+            if (!pwd) {
+                alert('请输入密码');
+                return;
+            }
+            adminPassword = pwd;
+            checkLogin();
+        }
+
+        // 校验登录
+        function checkLogin() {
+            fetch(API_URL + '/api/admin/orders?password=' + encodeURIComponent(adminPassword))
+                .then(res => res.json())
+                .then(data => {
+                    if (data.success) {
+                        localStorage.setItem('admin_pwd', adminPassword);
+                        document.getElementById('loginPage').style.display = 'none';
+                        document.getElementById('adminPage').style.display = 'block';
+                        loadGroups();
+                        loadOrders();
+                        loadSubscribes();
+                    } else {
+                        alert('密码错误');
+                        localStorage.removeItem('admin_pwd');
+                        adminPassword = '';
+                    }
+                })
+                .catch(() => alert('连接后端失败，请检查API地址是否正确'));
+        }
+
+        // 退出登录
+        function logout() {
+            localStorage.removeItem('admin_pwd');
+            location.reload();
+        }
+
+        // 切换标签
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-item').forEach(item => item.classList.remove('active'));
+            document.getElementById('groupTab').style.display = 'none';
+            document.getElementById('orderTab').style.display = 'none';
+            document.getElementById('subscribeTab').style.display = 'none';
+
+            event.target.classList.add('active');
+            document.getElementById(tab + 'Tab').style.display = 'block';
+        }
+
+        // 加载团期
+        function loadGroups() {
+            // 当前团
+            fetch(API_URL + '/api/group/current')
+                .then(res => res.json())
+                .then(data => {
+                    const box = document.getElementById('currentGroup');
+                    if (data.group) {
+                        box.innerHTML = `
+                            <div class="list-item">
+                                <div class="item-info">
+                                    <div class="item-title">
+                                        ${data.group.name}
+                                        <span class="item-status status-active">进行中</span>
+                                    </div>
+                                    <div class="item-desc">
+                                        自提时间：${data.group.pickupTime}<br>
+                                        商品数：${data.group.products.length} 种
+                                    </div>
+                                </div>
+                                <button class="btn btn-danger btn-small" onclick="closeGroup()">一键截团</button>
+                            </div>
+                        `;
+                    } else {
+                        box.innerHTML = '<div class="empty">暂无进行中的团期，点击右上角开新团</div>';
+                    }
+                });
+
+            // 历史团
+            fetch(API_URL + '/api/group/history')
+                .then(res => res.json())
+                .then(data => {
+                    const box = document.getElementById('historyGroup');
+                    if (data.groups.length === 0) {
+                        box.innerHTML = '<div class="empty">暂无历史团期</div>';
+                        return;
+                    }
+                    box.innerHTML = data.groups.map(g => `
+                        <div class="list-item">
+                            <div class="item-info">
+                                <div class="item-title">
+                                    ${g.name}
+                                    <span class="item-status status-closed">已截团</span>
+                                </div>
+                                <div class="item-desc">
+                                    截团时间：${g.endTime}<br>
+                                    商品数：${g.products.length} 种
+                                </div>
+                            </div>
+                        </div>
+                    `).join('');
+                });
+        }
+
+        // 显示创建表单
+        function showCreateForm() {
+            document.getElementById('createForm').style.display = 'block';
+        }
+        function hideCreateForm() {
+            document.getElementById('createForm').style.display = 'none';
+        }
+
+        // 添加商品行
+        function addProduct() {
+            const box = document.getElementById('productList');
+            const div = document.createElement('div');
+            div.className = 'product-item';
+            div.innerHTML = `
+                <input type="text" placeholder="商品名称">
+                <input type="number" placeholder="价格" style="width: 100px;">
+                <button class="del-btn" onclick="this.parentElement.remove()">删除</button>
+            `;
+            box.appendChild(div);
+        }
+
+        // 创建新团
+        function createGroup() {
+            const name = document.getElementById('groupName').value.trim();
+            const pickupTime = document.getElementById('pickupTime').value.trim();
+            const deliveryTip = document.getElementById('deliveryTip').value.trim();
+
+            if (!name || !pickupTime) {
+                alert('请填写团名称和自提时间');
+                return;
+            }
+
+            const products = [];
+            document.querySelectorAll('#productList .product-item').forEach(item => {
+                const nameInput = item.querySelector('input[type="text"]').value.trim();
+                const priceInput = item.querySelector('input[type="number"]').value.trim();
+                if (nameInput && priceInput) {
+                    products.push({
+                        id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+                        name: nameInput,
+                        price: parseFloat(priceInput)
+                    });
+                }
+            });
+
+            if (products.length === 0) {
+                alert('请至少添加一个商品');
+                return;
+            }
+
+            fetch(API_URL + '/api/admin/group/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    password: adminPassword,
+                    name,
+                    pickupTime,
+                    deliveryTip,
+                    products
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    alert('开团成功');
+                    hideCreateForm();
+                    loadGroups();
+                } else {
+                    alert(data.message || '创建失败');
+                }
+            })
+            .catch(() => alert('请求失败'));
+        }
+
+        // 截团
+        function closeGroup() {
+            if (!confirm('确定要截团吗？截团后顾客无法再下单')) return;
+
+            fetch(API_URL + '/api/admin/group/close', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: adminPassword })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    alert('截团成功');
+                    loadGroups();
+                } else {
+                    alert(data.message || '操作失败');
+                }
+            });
+        }
+
+        // 加载订单
+        function loadOrders() {
+            fetch(API_URL + '/api/admin/orders?password=' + encodeURIComponent(adminPassword))
+                .then(res => res.json())
+                .then(data => {
+                    const box = document.getElementById('orderList');
+                    if (!data.success || data.orders.length === 0) {
+                        box.innerHTML = '<div class="empty">暂无订单</div>';
+                        return;
+                    }
+
+                    box.innerHTML = data.orders.map(o => `
+                        <div class="list-item">
+                            <div class="item-info">
+                                <div class="item-title">
+                                    ${o.name} · ${o.phone}
+                                    <span class="item-status ${o.status === '已付款' ? 'status-paid' : 'status-pending'}">${o.status}</span>
+                                </div>
+                                <div class="item-desc">
+                                    订单号：${o.orderId}<br>
+                                    所属团：${o.groupName}<br>
+                                    配送方式：${o.deliveryType}
+                                    ${o.deliveryType === '配送' ? '<br>地址：' + o.address : ''}<br>
+                                    商品：${o.items.map(i => i.name + ' × ' + i.quantity).join('、')}<br>
+                                    合计：<strong>¥${o.amount}</strong>
+                                    ${o.remark ? '<br>备注：' + o.remark : ''}<br>
+                                    下单时间：${o.createTime}
+                                </div>
+                            </div>
+                            <div style="text-align: right;">
+                                ${o.status === '待付款' ? 
+                                    `<button class="btn btn-small" onclick="updateOrderStatus('${o.orderId}', '已付款')">标记已付款</button><br>` : 
+                                    `<button class="btn btn-outline btn-small" onclick="updateOrderStatus('${o.orderId}', '待付款')">改回待付款</button><br>`
+                                }
+                                <button class="btn btn-danger btn-small" style="margin-top: 8px;" onclick="deleteOrder('${o.orderId}')">删除</button>
+                            </div>
+                        </div>
+                    `).join('');
+                });
+        }
+
+        // 更新订单状态
+        function updateOrderStatus(orderId, status) {
+            fetch(API_URL + '/api/admin/order/' + orderId + '/status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    password: adminPassword,
+                    status
+                })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    loadOrders();
+                } else {
+                    alert('操作失败');
+                }
+            });
+        }
+
+        // 删除订单
+        function deleteOrder(orderId) {
+            if (!confirm('确定删除该订单吗？删除后无法恢复')) return;
+
+            fetch(API_URL + '/api/admin/order/' + orderId, {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ password: adminPassword })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    loadOrders();
+                } else {
+                    alert('删除失败');
+                }
+            });
+        }
+
+        // 加载订阅用户
+        function loadSubscribes() {
+            fetch(API_URL + '/api/admin/subscribes?password=' + encodeURIComponent(adminPassword))
+                .then(res => res.json())
+                .then(data => {
+                    const box = document.getElementById('subscribeList');
+                    if (!data.success || data.subscribes.length === 0) {
+                        box.innerHTML = '<div class="empty">暂无订阅用户</div>';
+                        return;
+                    }
+
+                    box.innerHTML = data.subscribes.map(s => `
+                        <div class="list-item">
+                            <div class="item-info">
+                                <div class="item-title">${s.phone}</div>
+                                <div class="item-desc">订阅时间：${s.subscribeTime}</div>
+                            </div>
+                        </div>
+                    `).join('');
+                });
+        }
+    </script>
+</body>
+</html>
+
